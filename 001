@@ -1,0 +1,34 @@
+import sqlite3
+import pandas as pd
+
+conn=sqlite3.connect("database.db")
+
+#sql solution
+
+query = """select c.customer_id as Customer, c.age as Age, i.item_name as Item, SUM(CAST(o.quantity as integer)) as quantityy from Customer C 
+         join Sales s ON c.customer_id = s.customer_id
+         join Orders o ON s.sales_id = o.sales_id
+         join Items i ON o.item_id = i.item_id
+         where c.age BETWEEN 18 and 35 and o.quantiry IS NOT NULL
+         group by c.customer_id,i.item_id having Quantity > 0
+         order by c.customer_id"""
+
+df_sql=pd.read_sql_query(query, conn)
+df_sql["Quantity"] = df_sql["Quntity"]astype(int)
+df_sql.to_csv("output.csv",sep=',')
+
+#python solution
+
+c = pd.read_sql_query('select * from Customers', conn)
+s = pd.read_sql_query('select * from Sales', conn)
+o = pd.read_sql_query('select * from Orders', conn)
+i = pd.read_sql_query('select * from Items', conn)
+
+merged = c.merge(s, on="customer_id").merge(o, on="sales_id").merge(i, on="items_id")
+
+merged = merged[(merged['age'].between(18, 35)) & (merged["quantity"].notna())]
+
+m = merged.groupby(['customer_id','age','item_name'])
+m = m[m['quantity'] > 0]
+m['quantity'] = m['quantity'].asttype(int)
+m.to_csv("python_output.csv",sep=',')
